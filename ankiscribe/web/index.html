@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>AnkiScribe</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="icon.svg" alt="" width="22" height="22"><span>AnkiScribe</span></div>
+  <nav class="tabs" role="tablist" aria-label="Pages">
+    <button type="button" role="tab" data-view="editor" aria-selected="true">Editor</button>
+    <button type="button" role="tab" data-view="notetypes" aria-selected="false" tabindex="-1">Note types</button>
+    <button type="button" role="tab" data-view="settings" aria-selected="false" tabindex="-1">Settings</button>
+  </nav>
+  <span class="grow"></span>
+  <div class="drop">
+    <button type="button" class="btn ghost small head-btn" id="recent-btn" aria-haspopup="true" aria-expanded="false" title="Recent reviews">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+      <span class="wide">Recent</span>
+    </button>
+    <div class="dropdown recent" id="recent-pop" hidden></div>
+  </div>
+  <div class="drop">
+    <button type="button" class="btn ghost small head-btn" id="ready-btn" aria-haspopup="dialog" aria-expanded="false">
+      <span class="dots" aria-hidden="true"><i id="dot-anki"></i><i id="dot-ai"></i><i id="dot-voice"></i><i id="dot-audio"></i></span>
+      <span class="wide" id="ready-label">Checking…</span>
+    </button>
+    <div class="dropdown" id="ready-pop" role="dialog" aria-label="Connections" hidden></div>
+  </div>
+  <button class="btn ghost small head-btn chat-toggle" id="chat-toggle" type="button" aria-expanded="false" title="Assistant (Ctrl+J)">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+    <span class="wide">Assistant</span>
+  </button>
+</header>
+<div class="banner" id="banner" role="alert" hidden></div>
+
+<div class="shell">
+<main class="content">
+
+<!-- ============================ EDITOR ============================ -->
+<section id="view-editor" class="view">
+  <div class="notice" id="unfinished" hidden></div>
+  <div class="editor-grid">
+    <div class="composer card" id="composer">
+      <div class="bar">
+        <button class="btn ghost small" id="open-file" type="button" title="Open .txt, .md, .csv or .tsv files">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+          Open file
+        </button>
+        <input type="file" id="file" accept=".txt,.md,.csv,.tsv,.text,text/plain" multiple hidden>
+        <button class="btn ghost small" id="paste" type="button" title="Add what's on the clipboard">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>
+          Paste
+        </button>
+        <button class="btn ghost small" id="mined-btn" type="button" title="Fill the empty fields of cards you mined (Yomitan and co.)">Mined cards…</button>
+        <button class="btn ghost small" id="clear" type="button">Clear</button>
+        <span class="grow"></span>
+        <span class="muted small"><span id="count">0 lines</span><span id="sync"></span></span>
+      </div>
+      <textarea id="text" spellcheck="false" aria-label="Your words and notes" placeholder="Paste or type anything: one word per line, headings, notes, meanings, explanations in any language…
+
+両声類
+どんぐりころころ
+Kagoshimaben:
+よかにせ
+haisai = ohayou"></textarea>
+      <div class="instr">
+        <label for="instructions" class="instr-label">What should the AI do?</label>
+        <textarea id="instructions" rows="1" placeholder="optional, e.g. definitions in English, casual example sentences"></textarea>
+      </div>
+      <div class="drop-hint">Drop text files to add them</div>
+    </div>
+
+    <aside class="panel card" aria-label="Run settings">
+      <div class="group">
+        <div class="eyebrow">AI</div>
+        <div class="picker">
+          <button type="button" class="picker-btn" id="ai-btn" aria-haspopup="listbox" aria-expanded="false">
+            <span class="picker-main" id="ai-label">…</span>
+            <span class="picker-sub" id="ai-sub"></span>
+            <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="popover" id="ai-pop" hidden>
+            <input type="search" id="ai-search" placeholder="Search models…" autocomplete="off" aria-label="Search models">
+            <div class="pop-list" id="ai-list" role="listbox" aria-label="Models"></div>
+          </div>
+        </div>
+        <span class="label" id="effort-label">Effort <span class="faint">· higher is slower, more careful</span></span>
+        <div class="seg" id="effort" role="radiogroup" aria-labelledby="effort-label"></div>
+      </div>
+
+      <div class="group">
+        <div class="eyebrow">Media</div>
+        <label class="switch"><input type="checkbox" id="word-audio"><span></span>Word audio</label>
+        <label class="switch"><input type="checkbox" id="sentence-audio"><span></span>Sentence audio</label>
+        <div class="voice-line">
+          <span class="muted small" id="voice-name">Voice</span>
+          <button type="button" class="icon-btn" id="voice-test" title="Hear the sentence voice" aria-label="Hear the sentence voice">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+        </div>
+        <span class="label" id="pics-label">Pictures</span>
+        <div class="seg" id="image-mode" role="radiogroup" aria-labelledby="pics-label">
+          <button type="button" data-v="auto">When useful</button>
+          <button type="button" data-v="always">Always</button>
+          <button type="button" data-v="never">Never</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="eyebrow">Adding</div>
+        <label class="switch"><input type="checkbox" id="review"><span></span>Review before adding</label>
+        <label class="switch"><input type="checkbox" id="dupes"><span></span>Allow duplicates</label>
+        <label class="label" for="tags">Tags</label>
+        <input id="tags" placeholder="space-separated">
+      </div>
+
+      <div class="group">
+        <div class="eyebrow">Note type</div>
+        <div class="chips small" id="model-summary"></div>
+      </div>
+    </aside>
+  </div>
+
+  <section id="results" class="results" hidden aria-label="Review">
+    <div class="results-head">
+      <div class="rh-text">
+        <h2 id="run-title">Review</h2>
+        <span class="muted small" id="run-sub"></span>
+        <span class="grow"></span>
+        <button type="button" class="btn small" id="retry" hidden>Retry failed</button>
+        <button type="button" class="btn small" id="retry-other" hidden></button>
+        <button type="button" class="btn small" id="show-anki" hidden>Show in Anki</button>
+        <button type="button" class="btn small" id="remove-added" hidden title="Delete the lines of your list whose words are in Anki (and headings left empty)">Remove words now in Anki</button>
+        <button type="button" class="icon-btn" id="close-run" title="Close (it stays in Recent)" aria-label="Close review">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="job-message" class="job-message" role="status"></div>
+      <div class="dead" id="dead" hidden>
+        <button type="button" class="btn primary small" id="try-again">Try again</button>
+        <button type="button" class="btn small" id="try-other" hidden></button>
+        <button type="button" class="btn small" id="change-ai">Change AI</button>
+      </div>
+      <div class="progress"><div id="progress-bar"></div></div>
+    </div>
+    <div class="toolbar">
+      <div class="filters" role="tablist" aria-label="Filter notes">
+        <button type="button" role="tab" data-f="all" aria-selected="true">All <b id="f-all">0</b></button>
+        <button type="button" role="tab" data-f="ready">Ready <b id="f-ready">0</b></button>
+        <button type="button" role="tab" data-f="dup">In Anki <b id="f-dup">0</b></button>
+        <button type="button" role="tab" data-f="bad">Problems <b id="f-bad">0</b></button>
+        <button type="button" role="tab" data-f="added">Added <b id="f-added">0</b></button>
+      </div>
+      <span class="grow"></span>
+      <div class="seg tiny" id="density" role="radiogroup" aria-label="Layout">
+        <button type="button" data-v="cards">Cards</button>
+        <button type="button" data-v="list">List</button>
+      </div>
+      <button class="btn ghost small" id="sel-all" type="button">Select all</button>
+      <button class="btn ghost small" id="sel-none" type="button">None</button>
+    </div>
+    <div id="notes" class="notes"></div>
+    <p class="keys small muted">Keys: <kbd>j</kbd> <kbd>k</kbd> move, <kbd>Space</kbd> tick, <kbd>Enter</kbd> edit, <kbd>P</kbd> play, <kbd>Ctrl ↵</kbd> add.</p>
+  </section>
+
+  <div class="actionbar" id="actionbar">
+    <div class="ab-dest">
+      <span class="ab-for small" id="for-new" hidden>New notes go to</span>
+      <label class="ab-field"><span>Deck</span><select id="deck"></select></label>
+      <label class="ab-field"><span>Note type</span><select id="model"></select></label>
+    </div>
+    <span class="ab-status small" id="ab-status" role="status"></span>
+    <div class="ab-actions">
+      <button class="btn ghost" id="stop" type="button" hidden>Stop</button>
+      <button class="btn" id="secondary" type="button" hidden></button>
+      <button class="btn primary" id="primary" type="button" disabled>Write notes</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ NOTE TYPES ============================ -->
+<section id="view-notetypes" class="view" hidden>
+  <div class="card narrow">
+    <div class="row wrap">
+      <div class="field grow">
+        <label class="label" for="nt-model">Note type</label>
+        <select id="nt-model"></select>
+      </div>
+      <span class="pill-state small" id="nt-state" role="status"></span>
+    </div>
+    <div id="nt-body" hidden>
+    <p class="muted small">Tell AnkiScribe what each field is for. The first guess comes from the field names and your newest notes; the AI copies the style of those notes.</p>
+    <div class="table-wrap">
+      <table class="fields-table">
+        <thead><tr><th>Field</th><th>Filled by</th><th>Instructions / value</th><th>Your newest note</th></tr></thead>
+        <tbody id="nt-fields"></tbody>
+      </table>
+    </div>
+    <div class="row wrap">
+      <div class="field"><label class="label" for="nt-term">Word field</label><select id="nt-term"></select></div>
+      <div class="field"><label class="label" for="nt-reading">Reading field</label><select id="nt-reading"></select></div>
+      <div class="field"><label class="label" for="nt-sentence">Sentence field</label><select id="nt-sentence"></select></div>
+    </div>
+    <div class="field">
+      <label class="label" for="nt-instructions">Instructions for every note of this type</label>
+      <textarea id="nt-instructions" rows="3" placeholder="e.g. MainDefinition: 1–2 short English lines in a <div>; Sentence: natural, everyday Japanese with the word in <b>"></textarea>
+    </div>
+    <div class="row save-bar">
+      <button class="btn primary" id="nt-save" type="button">Save</button>
+      <button class="btn ghost" id="nt-reset" type="button">Reset to guesses</button>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ SETTINGS ============================ -->
+<section id="view-settings" class="view" hidden>
+  <form id="settings-form" class="settings" autocomplete="off">
+    <div class="card">
+      <h2>Voice</h2>
+      <p class="muted small">Used for sentence audio, and for word audio when your local audio server has no recording.</p>
+      <div class="engines" id="engines" role="radiogroup" aria-label="Voice engine">
+        <label class="engine"><input type="radio" name="engine" value="aivis" data-path="audio.tts_engine">
+          <span><b>AivisSpeech</b> <em class="tag">recommended</em><br><small>The most natural Japanese. Runs on your computer.</small><small class="estate" data-engine="aivis"></small></span></label>
+        <label class="engine"><input type="radio" name="engine" value="edge" data-path="audio.tts_engine">
+          <span><b>Microsoft neural voices</b><br><small>Good quality, every language. Needs internet.</small><small class="estate" data-engine="edge"></small></span></label>
+        <label class="engine"><input type="radio" name="engine" value="voicevox" data-path="audio.tts_engine">
+          <span><b>VOICEVOX</b><br><small>Character voices. Runs on your computer.</small><small class="estate" data-engine="voicevox"></small></span></label>
+      </div>
+      <div class="row wrap">
+        <div class="field grow"><label class="label" for="s-voice">Japanese voice</label>
+          <div class="row"><select id="s-voice"></select>
+            <button type="button" class="btn ghost" id="s-voice-play" title="Listen">▶ Listen</button></div></div>
+        <div class="field"><label class="label" for="s-speed">Speed <span id="s-speed-v" class="muted"></span></label>
+          <input type="range" id="s-speed" min="0.6" max="1.4" step="0.05" data-path="audio.speed" data-num></div>
+      </div>
+      <div class="field"><label class="label" for="s-sample">Try a sentence</label>
+        <input id="s-sample" value="昨日の夜に脂っこいものを食べすぎて、今朝は胃もたれがひどい。"></div>
+      <details class="more"><summary>More voice settings</summary>
+        <div class="row wrap">
+          <div class="field grow"><label class="label" for="s-word-src">Word audio</label>
+            <select id="s-word-src" data-path="audio.word_source">
+              <option value="local_then_tts">Recordings from the local audio server, else the voice above</option>
+              <option value="local">Recordings only</option>
+              <option value="tts">The voice above only</option>
+            </select></div>
+          <div class="field grow"><label class="label" for="s-local">Local audio server <span id="local-state" class="small"></span></label>
+            <input id="s-local" data-path="audio.local_url"></div>
+        </div>
+        <div class="row wrap">
+          <div class="field grow"><label class="label" for="s-aivis-url">AivisSpeech address</label><input id="s-aivis-url" data-path="audio.aivis_url"></div>
+          <div class="field grow"><label class="label" for="s-vv-url">VOICEVOX address</label><input id="s-vv-url" data-path="audio.voicevox_url"></div>
+        </div>
+        <div class="row wrap">
+          <div class="field grow"><label class="label" for="s-voice-ja">Microsoft voice for Japanese (also the fallback)</label><select id="s-voice-ja" data-path="audio.voices.ja"></select></div>
+          <div class="field grow"><label class="label" for="s-voice-en">Microsoft voice for English</label><select id="s-voice-en" data-path="audio.voices.en"></select></div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>AI</h2>
+      <p class="muted small">The CLIs use the accounts you are already signed in to. The dot picks the default; the editor's picker follows it.</p>
+      <div id="providers"></div>
+      <div class="row wrap">
+        <div class="field grow"><label class="label" for="s-anthropic-key">Claude API key <span class="muted">(optional)</span></label>
+          <input type="password" id="s-anthropic-key" data-path="providers.anthropic_api.api_key" autocomplete="off"></div>
+        <div class="field grow"><label class="label" for="s-gemini-key">Gemini API key <span class="muted">(optional, also for Gemini pictures)</span></label>
+          <input type="password" id="s-gemini-key" data-path="providers.gemini_api.api_key" autocomplete="off"></div>
+      </div>
+      <div class="row wrap">
+        <div class="field"><label class="label" for="s-batch">Notes per AI call</label>
+          <input type="number" min="1" max="30" id="s-batch" data-path="bulk.batch_size" data-num></div>
+        <div class="field"><label class="label" for="s-conc">Calls at once</label>
+          <input type="number" min="1" max="8" id="s-conc" data-path="bulk.concurrency" data-num></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Pictures</h2>
+      <div class="row wrap">
+        <div class="field grow"><label class="label" for="s-img-src">Source</label>
+          <select id="s-img-src" data-path="images.source">
+            <option value="search">Free image search (Openverse, Wikimedia Commons)</option>
+            <option value="gemini">Generate with Gemini (needs a Gemini API key)</option>
+          </select></div>
+        <div class="field grow"><label class="label" for="s-img-model">Gemini image model</label>
+          <input id="s-img-model" data-path="images.gemini_model"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Anki</h2>
+      <div class="row wrap">
+        <div class="field grow"><label class="label" for="s-anki-url">AnkiConnect address</label>
+          <input id="s-anki-url" data-path="anki.url"></div>
+        <div class="field grow"><label class="label" for="s-anki-key">AnkiConnect key <span class="muted">(if you set one)</span></label>
+          <input type="password" id="s-anki-key" data-path="anki.api_key" autocomplete="off"></div>
+      </div>
+      <p class="small warn-text" id="anki-key-note" hidden>Saving a new address forgets the stored key: enter it again if that Anki needs one.</p>
+    </div>
+    <div class="save-bar"><button class="btn primary" type="submit">Save settings</button><span id="settings-saved" class="small muted" role="status"></span></div>
+  </form>
+</section>
+</main>
+
+<!-- ============================ ASSISTANT ============================ -->
+<aside class="chat" id="chat" aria-label="Assistant" hidden>
+  <div class="chat-head">
+    <div>
+      <div class="chat-title">Assistant</div>
+      <div class="chat-sub" id="chat-sub">uses the AI picked in the editor</div>
+    </div>
+    <span class="grow"></span>
+    <button class="icon-btn" id="chat-new" type="button" title="New conversation" aria-label="New conversation">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button class="icon-btn" id="chat-close" type="button" title="Close (Ctrl+J)" aria-label="Close assistant">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="chat-log" id="chat-log" aria-live="polite"></div>
+  <form class="chat-input" id="chat-form">
+    <div class="chat-focus" id="chat-focus" hidden></div>
+    <textarea id="chat-text" rows="2" placeholder="Ask or tell it what to change…" aria-label="Message the assistant"></textarea>
+    <div class="chat-actions">
+      <span class="small muted" id="chat-context"></span>
+      <button class="btn primary small" type="submit" id="chat-send">Send</button>
+    </div>
+  </form>
+</aside>
+</div>
+
+<dialog id="mined" aria-labelledby="mined-title">
+  <form method="dialog" class="dialog-head">
+    <h2 id="mined-title">Fill my mined cards</h2>
+    <button class="icon-btn" value="close" aria-label="Close">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </form>
+  <p class="muted small">Notes you added lately that still have empty fields, for example from Yomitan. AnkiScribe fills only the empty ones; you review before anything changes in Anki.</p>
+  <div class="row wrap">
+    <div class="field grow"><label class="label" for="mined-model">Note type</label><select id="mined-model"></select></div>
+    <div class="field days"><label class="label" for="mined-days">Days back</label><input type="number" id="mined-days" min="1" max="365" value="1"></div>
+  </div>
+  <div class="mined-list" id="mined-list" aria-live="polite"></div>
+  <p class="small bad-text" id="mined-error" role="alert"></p>
+  <div class="row dialog-foot">
+    <button type="button" class="btn ghost small" id="mined-all">All</button>
+    <button type="button" class="btn ghost small" id="mined-none">None</button>
+    <span class="grow"></span>
+    <button type="button" class="btn primary" id="mined-fill" disabled>Fill 0 cards</button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

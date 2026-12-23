@@ -1,0 +1,9 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+        "server_url": {"type": "string"},
+        "fill_on_add": {"type": ["array", "string"], "items": {"type": "string"}},
+        "shortcut": {"type": "string"}
+    }
+}
